@@ -1,5 +1,7 @@
 import { TemplateTracker } from "../../src/templates/templateTracker";
 import { URI } from "vscode-uri";
+import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 
 const fixturesPath = path.resolve(__dirname, "../../fixtures/market-repo");
@@ -379,6 +381,48 @@ describe("TemplateTracker", () => {
       // Back to shared part (context is now template 2)
       tracker.updateFromUri(sp);
       expect(tracker.getLastVisited()!.handle).toBe("reconciliation_text_2");
+    });
+  });
+
+  describe("Multiple market repos", () => {
+    it("should return the last visited template for the same market repo", () => {
+      const result = tracker.getLastVisited(fixturesPath);
+
+      expect(result).not.toBeNull();
+      expect(result!.handle).toBe("reconciliation_text_1");
+      expect(result!.marketRoot).toBe(fixturesPath);
+    });
+
+    it("should ignore the last visited template from another market repo", () => {
+      const otherMarketRoot = path.resolve(fixturesPath, "../nl_market");
+
+      expect(tracker.getLastVisited(otherMarketRoot)).toBeNull();
+    });
+
+    it("should keep the last visited template per market repo", () => {
+      const otherMarketRoot = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), "silverfin-ls-")),
+      );
+      try {
+        const otherTemplate = path.join(
+          otherMarketRoot,
+          "reconciliation_texts/other_text/main.liquid",
+        );
+        fs.mkdirSync(path.dirname(otherTemplate), { recursive: true });
+        fs.writeFileSync(otherTemplate, "");
+
+        tracker.updateFromUri(URI.file(otherTemplate).toString());
+
+        expect(tracker.getLastVisited()!.handle).toBe("other_text");
+        expect(tracker.getLastVisited(otherMarketRoot)!.handle).toBe(
+          "other_text",
+        );
+        expect(tracker.getLastVisited(fixturesPath)!.handle).toBe(
+          "reconciliation_text_1",
+        );
+      } finally {
+        fs.rmSync(otherMarketRoot, { recursive: true, force: true });
+      }
     });
   });
 });
