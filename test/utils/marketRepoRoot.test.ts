@@ -33,6 +33,25 @@ describe("findMarketRepoRoot", () => {
     expect(findMarketRepoRoot(filePath)).toBe(fixturesPath);
   });
 
+  it.each(["reconciliation_texts", "export_files", "account_templates"])(
+    "finds a market repo root that only has %s",
+    (templateFolder) => {
+      const tmpDir = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), "silverfin-ls-")),
+      );
+      try {
+        const templateDir = path.join(tmpDir, templateFolder, "handle_1");
+        fs.mkdirSync(templateDir, { recursive: true });
+
+        expect(findMarketRepoRoot(path.join(templateDir, "main.liquid"))).toBe(
+          tmpDir,
+        );
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("returns null for files outside a market repo", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "silverfin-ls-"));
     try {
