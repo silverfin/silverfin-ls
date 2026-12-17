@@ -248,10 +248,7 @@ export class LiquidLanguageServer {
         tracker.updateFromUri(params.textDocument.uri);
 
         const marketRoot = this.resolveMarketRoot(params.textDocument.uri);
-        const definitionProvider = new DefinitionProvider(
-          params,
-          marketRoot,
-        );
+        const definitionProvider = new DefinitionProvider(params, marketRoot);
         const response = await definitionProvider.handleDefinitionRequest();
         return response;
       } catch (error) {
@@ -274,10 +271,7 @@ export class LiquidLanguageServer {
           tracker.updateFromUri(params.textDocument.uri);
 
           const marketRoot = this.resolveMarketRoot(params.textDocument.uri);
-          const referenceProvider = new ReferenceProvider(
-            params,
-            marketRoot,
-          );
+          const referenceProvider = new ReferenceProvider(params, marketRoot);
           const response = await referenceProvider.handleReferenceRequest();
           return response;
         } catch (error) {
